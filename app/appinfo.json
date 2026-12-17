@@ -1,0 +1,13 @@
+{
+  "id": "com.tk.hudtv",
+  "version": "0.1.0",
+  "vendor": "tolgakurtuluss",
+  "type": "web",
+  "main": "index.html",
+  "title": "HUDtv",
+  "icon": "img/icon-80.png",
+  "largeIcon": "img/icon-130.png",
+  "bgColor": "#000000",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

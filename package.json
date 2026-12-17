@@ -1,0 +1,16 @@
+{
+  "name": "hudtv",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Game HUD for LG webOS TVs: crosshair, speedrun timer and Twitch/YouTube chat over the HDMI picture",
+  "scripts": {
+    "sync": "node tools/sync-shared.js",
+    "check": "node tools/sync-shared.js && node tools/check.js",
+    "test": "node tools/sync-shared.js && node tools/test.js",
+    "build": "sh tools/build.sh"
+  },
+  "devDependencies": {
+    "@webos-tools/cli": "^3.2.6",
+    "acorn": "^8.19.2"
+  }
+}

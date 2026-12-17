@@ -1,0 +1,5 @@
+{
+  "id": "com.tk.hudtv.service",
+  "description": "HUDtv service",
+  "services": [ { "name": "com.tk.hudtv.service", "description": "Timer, settings, YouTube chat and the phone remote for HUDtv" } ]
+}

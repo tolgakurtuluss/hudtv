@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# copied from shared/ by tools/sync-shared.js
+app/hudcore.js
+app/chat.js
+service/hudcore.js
+service/chat.js
+service/hudtv-settings.json

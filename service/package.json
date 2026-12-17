@@ -1,0 +1,6 @@
+{
+  "name": "com.tk.hudtv.service",
+  "version": "0.1.0",
+  "main": "index.js",
+  "description": "HUDtv service for LG webOS TVs (plain ES5, Node.js 0.12 and later, no dependencies)"
+}

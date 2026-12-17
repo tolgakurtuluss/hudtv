@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>HUDtv</title>
+<!-- Plain CSS for Chromium 38 (webOS 3): no custom properties, no flex gap, no backdrop blur. -->
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; background: transparent; overflow: hidden; font-family: 'LG Smart UI', 'Museo Sans', Roboto, sans-serif; color: #f2f4f7; }
+  #hdmi, #hdmi video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .hide { display: none !important; }
+
+  /* Crosshair: an SVG in the exact middle of the picture */
+  #xhair { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+
+  /* Speedrun timer */
+  #timer { position: absolute; min-width: 300px; padding: 12px 22px 14px; border-radius: 18px; background: rgba(8, 10, 14, .72); text-align: right; }
+  #timer.tr { right: 48px; top: 40px; } #timer.tl { left: 48px; top: 40px; text-align: left; } #timer.tc { left: 50%; top: 32px; -webkit-transform: translateX(-50%); transform: translateX(-50%); text-align: center; }
+  #timer.br { right: 48px; bottom: 44px; } #timer.bl { left: 48px; bottom: 44px; text-align: left; }
+  #tmain { font: 700 64px/1.05 'DejaVu Sans Mono', 'Liberation Mono', monospace; letter-spacing: -1px; color: #e6e9ee; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  #tmain small { font-size: 40px; }
+  #timer.run #tmain { color: #39ff14; } #timer.pause #tmain { color: #ffb020; } #timer.fin #tmain { color: #00e5ff; }
+  #tsplits { margin-top: 6px; font: 500 22px/1.45 'DejaVu Sans Mono', 'Liberation Mono', monospace; color: #b8c0cc; }
+  #tsplits .seg { color: #7c8796; margin-left: 14px; }
+
+  /* Chat */
+  #chat { position: absolute; width: 560px; max-height: 470px; overflow: hidden; padding: 10px 16px; border-radius: 16px; }
+  #chat.bl { left: 40px; bottom: 40px; } #chat.br { right: 40px; bottom: 40px; } #chat.tl { left: 40px; top: 40px; } #chat.tr { right: 40px; top: 40px; }
+  #chat.s { font-size: 21px; } #chat.m { font-size: 25px; } #chat.l { font-size: 30px; }
+  #chat .msg { line-height: 1.32; padding: 3px 0; text-shadow: 0 1px 3px #000, 0 0 2px #000; -webkit-transition: opacity 1.2s; transition: opacity 1.2s; word-wrap: break-word; }
+  #chat .msg.gone { opacity: 0; }
+  #chat .who { font-weight: 700; margin-right: 8px; }
+  #chat .paid { display: inline-block; padding: 0 8px; margin-right: 8px; border-radius: 6px; background: #1e88e5; color: #fff; font-weight: 700; }
+  #chat img { height: 1.25em; vertical-align: -.28em; margin: 0 1px; }
+  #chat .act { font-style: italic; }
+  #chatst { font-size: 18px; color: #9aa4b2; padding-bottom: 4px; text-shadow: 0 1px 3px #000; }
+
+  /* Short messages */
+  #toast { position: absolute; left: 50%; top: 56px; -webkit-transform: translateX(-50%); transform: translateX(-50%); padding: 14px 28px; border-radius: 999px;
+    background: rgba(18, 22, 28, .94); border: 1px solid rgba(255,255,255,.14); font-size: 26px; font-weight: 600; white-space: nowrap; }
+
+  /* Cards: key help, phone QR */
+  .card { position: absolute; left: 50%; top: 50%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); padding: 36px 48px; border-radius: 28px;
+    background: rgba(18, 22, 28, .97); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  .card h2 { margin: 0 0 18px; font-size: 40px; }
+  .card h2 b { color: #39ff14; }
+  .keys { display: table; font-size: 26px; }
+  .keys > div { display: table-row; } .keys > div > span { display: table-cell; padding: 7px 26px 7px 0; vertical-align: middle; }
+  .kd { display: inline-block; width: 30px; height: 30px; border-radius: 15px; vertical-align: -6px; }
+  .kc { display: inline-block; min-width: 26px; padding: 2px 10px; border: 2px solid #9aa4b2; border-radius: 8px; font-size: 21px; text-align: center; }
+  .card .foot { margin-top: 18px; font-size: 21px; color: #9aa4b2; }
+  #qrcard .split { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; }
+  #qr { padding: 16px; margin-right: 40px; background: #fff; border-radius: 18px; }
+  #qr svg { display: block; width: 320px; height: 320px; }
+  #qrurl { margin-top: 12px; font: 22px monospace; color: #9aa4b2; word-break: break-all; max-width: 560px; }
+  #qrtext { font-size: 27px; line-height: 1.5; max-width: 560px; }
+
+  /* Menu (remote) */
+  #menu { position: absolute; right: 48px; top: 50%; width: 700px; max-height: 960px; -webkit-transform: translateY(-50%); transform: translateY(-50%); overflow: hidden;
+    padding: 18px 0; border-radius: 26px; background: rgba(18, 22, 28, .96); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  #menu .mh { padding: 4px 32px 14px; font-size: 30px; font-weight: 700; } #menu .mh b { color: #39ff14; } #menu .mh small { font-size: 20px; color: #7c8796; font-weight: 500; margin-left: 10px; }
+  #mlist { position: relative; }
+  .sec { padding: 14px 32px 6px; font-size: 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #7c8796; }
+  .row { position: relative; margin: 0 14px; padding: 11px 18px; border-radius: 14px; font-size: 26px; border: 3px solid transparent; }
+  .row .v { position: absolute; right: 18px; top: 11px; color: #b8c0cc; }
+  .row .v .sw { display: inline-block; width: 26px; height: 26px; border-radius: 13px; vertical-align: -4px; margin-left: 8px; border: 2px solid rgba(255,255,255,.5); }
+  .row.focus { background: #f2f4f7; color: #0b0d10; }
+  .row.focus .v { color: #0b0d10; }
+  .row.focus .v:before { content: '\25C0  '; color: #7c8796; } .row.focus .v:after { content: '  \25B6'; color: #7c8796; }
+  .row.focus.act .v:before, .row.focus.act .v:after { content: ''; }
+  #mhint { padding: 12px 32px 2px; font-size: 19px; color: #7c8796; }
+  #chin { position: absolute; left: -2000px; top: 0; width: 600px; font-size: 26px; }
+  #chin.show { left: 50%; top: 120px; -webkit-transform: translateX(-50%); transform: translateX(-50%); padding: 14px; border-radius: 12px; border: 3px solid #39ff14; background: #0b0d10; color: #fff; }
+</style>
+</head>
+<body>
+<div id="hdmi"></div>
+<svg id="xhair" viewBox="0 0 1920 1080"></svg>
+<div id="timer" class="tr hide"><div id="tmain">0:00.<small>00</small></div><div id="tsplits"></div></div>
+<div id="chat" class="bl m hide"><div id="chatst"></div><div id="chatlist"></div></div>
+<div id="menu" class="hide"><div class="mh">HUD<b>tv</b><small id="mver"></small></div><div id="mlist"></div><div id="mhint"></div></div>
+<div id="help" class="card hide"></div>
+<div id="qrcard" class="card hide"><h2>HUD<b>tv</b> <span id="qrtitle"></span></h2><div class="split"><div id="qr"></div><div><div id="qrtext"></div><div id="qrurl"></div></div></div><div class="foot" id="qrfoot"></div></div>
+<div id="toast" class="hide"></div>
+<input id="chin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+<script src="lib/qrcode.js"></script>
+<script src="hudcore.js"></script>
+<script src="chat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

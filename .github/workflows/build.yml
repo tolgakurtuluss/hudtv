@@ -1,0 +1,93 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create the release (and its tag) with the .ipk
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # The TV runs the service on old Node.js: 0.12 (webOS 3), 8.12 (webOS 4 and 5), 12+ (webOS 6 and later).
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['0.12.18', '8.12.0', '20']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Tests on Node.js ${{ matrix.node }}
+        run: node tools/sync-shared.js && node tools/test.js
+
+  build:
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags decide whether this version was already released
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dev tools (LG webOS CLI, acorn)
+        run: npm install --no-audit --no-fund
+      - name: Build the .ipk (ES5 check, tests, ares-package)
+        run: sh tools/build.sh
+      - name: Verify package contents
+        run: |
+          IPK=$(ls dist/com.tk.hudtv_*_all.ipk)
+          mkdir /tmp/ipk && cd /tmp/ipk && ar x "$GITHUB_WORKSPACE/$IPK"
+          tar tzf data.tar.gz | grep -q 'usr/palm/applications/com.tk.hudtv/appinfo.json'
+          tar tzf data.tar.gz | grep -q 'usr/palm/applications/com.tk.hudtv/hudcore.js'
+          tar tzf data.tar.gz | grep -q 'usr/palm/services/com.tk.hudtv.service/index.js'
+          tar tzf data.tar.gz | grep -q 'usr/palm/packages/com.tk.hudtv/packageinfo.json'
+          if tar tzf data.tar.gz | grep -q 'hudtv-settings.json'; then echo "settings file found in package" >&2; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hudtv-ipk
+          path: |
+            dist/*.ipk
+            dist/SHA256SUMS.txt
+
+      # A pushed v* tag is released as is. On main, a new version in app/appinfo.json is released the first time it appears.
+      - name: Decide release
+        id: rel
+        if: github.event_name == 'push'
+        run: |
+          VER=$(node -p "require('./app/appinfo.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            [ "${GITHUB_REF_NAME}" = "v$VER" ] || { echo "Tag ${GITHUB_REF_NAME} does not match app version v$VER" >&2; exit 1; }
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          elif git rev-parse -q --verify "refs/tags/v$VER" >/dev/null; then
+            echo "v$VER already released; bump the version to release."
+          else
+            echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Release notes from CHANGELOG
+        if: steps.rel.outputs.tag != ''
+        run: |
+          VER=$(node -p "require('./app/appinfo.json').version")
+          awk -v v="$VER" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {if (on) exit} on' CHANGELOG.md > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+      - name: Publish release
+        if: steps.rel.outputs.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: HUDtv ${{ steps.rel.outputs.tag }}
+          make_latest: true
+          files: |
+            dist/*.ipk
+            dist/SHA256SUMS.txt
+          body_path: RELEASE_NOTES.md
