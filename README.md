@@ -6,14 +6,41 @@
 
 ---
 
+<p align="center"><img src="docs/img/hero.png" width="860" alt="HUDtv over a game: crosshair in the middle, speedrun timer top right, Twitch chat bottom left"></p>
+
 ## What it does
 
-- **Crosshair** in the exact middle of the picture: cross, dot, cross + dot, circle, T or chevron, in 6 colors, 4 sizes and 4 opacity levels, with a thin dark outline so it shows on bright and dark scenes.
-- **Speedrun timer**: start/split, pause, finish, undo split and reset, with the last four splits and their segment times. Five places on screen.
-- **Chat**: Twitch (anonymous, no account) or YouTube live chat (a channel `@handle`, a video link or a video ID, no API key). Emotes show as pictures, and messages can fade out after 15, 30 or 60 seconds.
-- **Phone remote**: the TV shows a QR code; the page it opens controls the timer, crosshair and chat. Phone and TV must be on the same network.
+### Crosshair
 
-Everything is set from the remote (OK opens the menu) or from the phone, and is kept on the TV.
+<img src="docs/img/crosshair.png" width="720" alt="The six crosshair styles in the six colors">
+
+A crosshair in the exact middle of the picture: cross, dot, cross + dot, circle, T or chevron, in 6 colors, 4 sizes and 4 opacity levels. A thin dark outline keeps it visible on bright and dark scenes. **0** on the remote turns it on and off.
+
+### Speedrun timer
+
+<img src="docs/img/timer.png" width="720" alt="The speedrun timer running, with three splits and their segment times">
+
+Start/split, pause, finish, undo split and reset, from the remote's color keys, the menu or the phone. It shows the last four splits with their segment times, can sit in five places on screen, and turns green while running, orange when paused and blue when finished.
+
+### Live chat
+
+<img src="docs/img/chat.png" width="720" alt="Twitch chat in the bottom left corner over the game">
+
+Twitch (anonymous, no account needed) or YouTube live chat (a channel `@handle`, a video link or a video ID, no API key). Names keep their colors, and emotes and paid messages show in the chat. Chat can sit in any corner, in three text sizes, on four background levels, and messages can fade out after 15, 30 or 60 seconds. **Blue** turns it on and off.
+
+### Menu
+
+<img src="docs/img/menu.png" width="720" alt="The HUDtv settings menu on the right side of the screen">
+
+**OK** opens every setting, grouped by crosshair, timer, chat and TV. ▲▼ choose a row, ◀▶ change it. The Magic Remote pointer works too. Settings are kept on the TV.
+
+### Phone remote
+
+<img src="docs/img/phone.png" width="720" alt="The phone remote QR code on the TV and the phone page that it opens">
+
+Menu › *Phone remote* shows a QR code. The page it opens on your phone has a big split button and the timer, crosshair, chat and HDMI settings. Phone and TV must be on the same network.
+
+The pictures are drawn from the app's own layout, colors and sizes over a made-up game scene (`tools/img/draw.py`); they are not photos of a TV.
 
 ## How it works
 
@@ -72,5 +99,7 @@ npm run build      # checks, tests, then dist/com.tk.hudtv_<version>_all.ipk
 ```
 
 `shared/` holds the code used by both the app and the service; `npm run sync` copies it into `app/` and `service/`. Bumping the version in `app/appinfo.json` (and `service/package.json`, `package.json`, `app/app.js`, `CHANGELOG.md`) on `main` publishes a release.
+
+To redraw the README pictures: `node tools/img/qr.js app/lib/qrcode.js` (writes `qr.txt`), then `python3 tools/img/draw.py docs/img qr.txt` (needs Pillow and the Inter and DejaVu fonts).
 
 The QR code generator in `app/lib/qrcode.js` is © Kazuhiko Arase, MIT license.
